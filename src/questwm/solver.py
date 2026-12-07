@@ -186,3 +186,46 @@ class VQBeTPriorSolver:
             print(f"VQBeTPrior solve: B={B} N={N} refine={self.n_refine} {dt:.3f}s")
         out["actions"] = best.detach().float().cpu()
         return out
+
+
+class TimedSolver:
+    """Wraps any solver to record wall-clock time per ``solve()`` call.
+
+    The ``Solver`` protocol members are defined explicitly (not via
+    ``__getattr__``): since Python 3.12, ``isinstance`` against a
+    runtime-checkable Protocol uses static attribute lookup and would not see
+    delegated attributes.
+    """
+
+    def __init__(self, solver: Any) -> None:
+        self._s = solver
+        self.times: list[float] = []
+
+    def configure(self, *, action_space: Any, n_envs: int, config: Any) -> None:
+        self._s.configure(action_space=action_space, n_envs=n_envs, config=config)
+
+    @property
+    def n_envs(self) -> int:
+        return self._s.n_envs
+
+    @property
+    def action_dim(self) -> int:
+        return self._s.action_dim
+
+    @property
+    def horizon(self) -> int:
+        return self._s.horizon
+
+    def __call__(self, *a, **kw) -> dict:
+        return self.solve(*a, **kw)
+
+    def solve(self, *a, **kw) -> dict:
+        cuda = torch.cuda.is_available()
+        if cuda:
+            torch.cuda.synchronize()
+        t = time.time()
+        out = self._s.solve(*a, **kw)
+        if cuda:
+            torch.cuda.synchronize()
+        self.times.append(time.time() - t)
+        return out

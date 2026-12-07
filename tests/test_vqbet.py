@@ -188,3 +188,20 @@ def test_vit_key_remap_v4_to_v5():
               "encoder.layers.11.mlp.fc1.weight", "encoder.layers.11.mlp.fc2.weight",
               "encoder.layers.0.layernorm_after.bias", "encoder.embeddings.cls_token"}
     assert set(remap_vit_keys(old, target)) == target
+
+
+def test_solvers_satisfy_protocol_statically():
+    """Python>=3.12 runtime Protocol checks use static lookup (no __getattr__)."""
+    import inspect
+
+    from questwm.solver import TimedSolver
+
+    wm = StubWM().eval()
+    inner = VQBeTPriorSolver(StubCost(wm), build_vqbet(CFG), device="cpu")
+    for obj in (inner, TimedSolver(inner)):
+        for name in ("configure", "solve", "action_dim", "horizon", "n_envs"):
+            inspect.getattr_static(obj, name)  # raises AttributeError if missing
+    t = TimedSolver(inner)
+    t.configure(action_space=SimpleNamespace(shape=(2, 2)), n_envs=2,
+                config=SimpleNamespace(action_block=5, horizon=3))
+    assert (t.n_envs, t.action_dim, t.horizon) == (2, 10, 3)

@@ -34,6 +34,8 @@ import torch
 from sklearn import preprocessing
 from torchvision.transforms import v2 as transforms
 
+from questwm.solver import TimedSolver
+
 import stable_worldmodel as swm
 
 
@@ -84,30 +86,6 @@ def img_transform(size: int = 224):
 def episode_col(ds) -> str:
     names = set(ds.column_names) | set(getattr(ds, "_schema_names", ()))
     return "episode_idx" if "episode_idx" in names else "ep_idx"
-
-
-class TimedSolver:
-    """Wraps any solver to record wall-clock time per solve() call."""
-
-    def __init__(self, solver):
-        self._s = solver
-        self.times: list[float] = []
-
-    def __getattr__(self, k):
-        return getattr(self._s, k)
-
-    def __call__(self, *a, **kw):
-        return self.solve(*a, **kw)
-
-    def solve(self, *a, **kw):
-        if torch.cuda.is_available():
-            torch.cuda.synchronize()
-        t = time.time()
-        out = self._s.solve(*a, **kw)
-        if torch.cuda.is_available():
-            torch.cuda.synchronize()
-        self.times.append(time.time() - t)
-        return out
 
 
 def main():
