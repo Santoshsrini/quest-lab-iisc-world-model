@@ -1,0 +1,15 @@
+third_party/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+wandb/
+outputs/
+*.pt
+*.npy
+*.h5
+*.zst
+*.mp4
+*.pdf
+.DS_Store
+.ipynb_checkpoints/
