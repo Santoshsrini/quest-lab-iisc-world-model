@@ -13,9 +13,9 @@ import torch
 def build_encoder(name: str, device: str):
     """Returns (encode_fn, dim)."""
     if name == "lewm":
-        import stable_worldmodel as swm
+        from questwm.wm import load_lewm
 
-        wm = swm.wm.utils.load_pretrained("quentinll/lewm-pusht").to(device).eval()
+        wm = load_lewm("quentinll/lewm-pusht", device)
 
         def enc(x: torch.Tensor) -> torch.Tensor:
             return wm.encode({"pixels": x[:, None]})["emb"][:, 0]

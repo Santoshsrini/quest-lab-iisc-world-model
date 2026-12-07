@@ -134,8 +134,9 @@ def main():
     if args.solver == "random":
         policy = swm.policy.RandomPolicy()
     else:
-        model = swm.wm.utils.load_pretrained(args.wm).to("cuda").eval()
-        model.requires_grad_(False)
+        from questwm.wm import load_lewm
+
+        model = load_lewm(args.wm, "cuda")
         model.interpolate_pos_encoding = True
         cost = swm.planning.ShootingCostEvaluator(model, swm.planning.GoalMSE())
         if args.solver == "cem":

@@ -173,3 +173,18 @@ def test_embedding_sampler(tmp_path):
     # action block = 5 consecutive steps, flattened (t,t,t+1,t+1,...)
     a = b["action"][0]
     assert torch.equal(a[2::2] - a[0:-2:2], torch.ones(4))
+
+
+def test_vit_key_remap_v4_to_v5():
+    from questwm.wm import remap_vit_keys
+
+    old = {"encoder.encoder.layer.3.attention.attention.query.weight": 1,
+           "encoder.encoder.layer.3.attention.output.dense.bias": 2,
+           "encoder.encoder.layer.11.intermediate.dense.weight": 3,
+           "encoder.encoder.layer.11.output.dense.weight": 4,
+           "encoder.encoder.layer.0.layernorm_after.bias": 5,
+           "encoder.embeddings.cls_token": 6}
+    target = {"encoder.layers.3.attention.q_proj.weight", "encoder.layers.3.attention.o_proj.bias",
+              "encoder.layers.11.mlp.fc1.weight", "encoder.layers.11.mlp.fc2.weight",
+              "encoder.layers.0.layernorm_after.bias", "encoder.embeddings.cls_token"}
+    assert set(remap_vit_keys(old, target)) == target
