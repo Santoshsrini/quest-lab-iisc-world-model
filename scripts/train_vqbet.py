@@ -18,6 +18,7 @@ import json
 import os
 import signal
 import time
+import uuid
 from pathlib import Path
 
 import torch
@@ -115,7 +116,7 @@ def main():
     if not args.no_wandb:
         import wandb
 
-        state["wandb_id"] = state["wandb_id"] or wandb.util.generate_id()
+        state["wandb_id"] = state["wandb_id"] or uuid.uuid4().hex[:8]
         run = wandb.init(project=args.wandb_project, name=args.run_name, id=state["wandb_id"],
                          resume="allow", config={**vars(args), **cfg})
 
