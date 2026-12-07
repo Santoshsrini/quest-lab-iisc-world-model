@@ -1,4 +1,4 @@
-# quest-wm: VQ-BeT × JEPA world models on PushT
+# Quest Lab IISc — World Models: VQ-BeT × JEPA world models on PushT
 
 This project combines a **JEPA latent world model** (LeWorldModel, or LeWM) with
 **VQ-BeT**, a behaviour-cloning policy that splits actions into discrete codes
