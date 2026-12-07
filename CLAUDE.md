@@ -14,7 +14,7 @@ Quest Lab (IISc) research sprint: VQ-BeT × JEPA (LeWorldModel) on PushT. See RE
 - third_party/ (gitignored) holds read-only clones of le-wm, stable-worldmodel and dino_wm.
 
 ## Conventions
-- Pin stable-worldmodel==0.1.1. Its CEMSolver takes `cost=` (ShootingCostEvaluator),
+- Pin stable-worldmodel to the GitHub commit in colab_requirements.txt (PyPI 0.1.1 is OLDER and lacks swm.planning). Its CEMSolver takes `cost=` (ShootingCostEvaluator),
   not `model=`. le-wm's own eval.py targets an older API: use our scripts/eval_pusht.py.
 - Actions are z-scored per 2D step, then flattened into 10-d blocks (frameskip 5),
   matching swm's training and evaluation.

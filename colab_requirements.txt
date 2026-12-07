@@ -1,0 +1,16 @@
+# Installed by the Colab notebook (cell 2): pip install -r colab_requirements.txt
+# stable-worldmodel pinned to the GitHub commit our code targets (the PyPI 0.1.1
+# release predates the swm.planning API: ShootingCostEvaluator, GoalMSE, CEMSolver(cost=...)).
+stable-worldmodel[train] @ git+https://github.com/galilai-group/stable-worldmodel@21446f1ede6d5284e981bd7b47f432b994e6d812
+# LeWM checkpoint was saved with transformers 4.x ViT parameter names
+transformers>=4.50,<5
+# PushT environment + data deps (instead of the heavy [env] extra)
+pygame
+pymunk
+shapely
+opencv-python-headless
+h5py
+hdf5plugin
+imageio[ffmpeg]
+scikit-learn
+zstandard
