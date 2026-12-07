@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -55,10 +56,15 @@ def main() -> None:
     ap.add_argument("--img_size", type=int, default=224)
     ap.add_argument("--chunk", type=int, default=1024)
     ap.add_argument("--max_episodes", type=int, default=0, help="0 = all")
+    ap.add_argument("--work_dir", default="/content/emb_work", help="local scratch dir")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = ap.parse_args()
 
-    out = Path(args.out_dir)
+    # Write everything to fast local disk, then copy to out_dir (Drive) at the end:
+    # random-access memmap writes on the Drive FUSE mount are slow/unreliable.
+    # meta.json is copied last, so its presence on Drive marks a complete run.
+    final = Path(args.out_dir)
+    out = Path(args.work_dir) / final.name
     out.mkdir(parents=True, exist_ok=True)
     f = h5py.File(args.h5, "r")
     print("h5 keys:", {k: (f[k].shape, f[k].dtype) for k in f.keys()})
@@ -117,7 +123,12 @@ def main() -> None:
         "h5": str(args.h5),
     }
     (out / "meta.json").write_text(json.dumps(meta, indent=2))
-    print("done in", round((time.time() - t0) / 60, 1), "min ->", out)
+    print("encoded in", round((time.time() - t0) / 60, 1), "min; copying to", final, flush=True)
+    final.mkdir(parents=True, exist_ok=True)
+    files = sorted(p for p in out.iterdir() if p.name != "meta.json") + [out / "meta.json"]
+    for p in files:
+        shutil.copyfile(p, final / p.name)
+    print("done ->", final)
 
 
 if __name__ == "__main__":
