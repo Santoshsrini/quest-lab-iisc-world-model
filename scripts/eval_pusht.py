@@ -69,6 +69,7 @@ def get_args():
     ap.add_argument("--policy_encoder", default=None, choices=[None, "resnet18", "dinov2"],
                     help="B1: VQ-BeT trained on these features instead of LeWM latents (policy only)")
     ap.add_argument("--no_video", action="store_true")
+    ap.add_argument("--n_videos", type=int, default=4, help="successful rollouts to upload to W&B (plus half as many failures)")
     ap.add_argument("--no_wandb", action="store_true")
     ap.add_argument("--wandb_project", default="quest-wm")
     return ap.parse_args()
@@ -181,8 +182,18 @@ def main():
         flat = {f"eval/{k}": v for k, v in result["metrics"].items() if np.isscalar(v)}
         flat.update({"eval/solve_time_mean_s": result["solve_time_mean_s"], "eval/wall_s": wall})
         run.log(flat)
-        for mp4 in sorted(out_dir.glob("*.mp4"))[:4]:
-            run.log({f"video/{mp4.stem}": wandb.Video(str(mp4), format="mp4")})
+        succ = list(result["metrics"].get("episode_successes", []))
+        run.log({"eval/episodes": wandb.Table(columns=["env", "success"],
+                                              data=[[i, bool(s)] for i, s in enumerate(succ)])})
+        # videos are env_<i>.mp4 (panels: agent | dataset | goal); log labelled successes + failures
+        ok = [i for i, s in enumerate(succ) if s][:args.n_videos]
+        bad = [i for i, s in enumerate(succ) if not s][:max(1, args.n_videos // 2)]
+        for kind, ids in (("success", ok), ("failure", bad)):
+            for i in ids:
+                mp4 = out_dir / f"env_{i}.mp4"
+                if mp4.exists():
+                    run.log({f"video/{kind}_env{i}": wandb.Video(str(mp4), format="mp4",
+                                                                 caption=f"{args.tag} env {i}: {kind}")})
         run.finish()
 
 
